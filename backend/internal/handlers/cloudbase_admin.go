@@ -188,17 +188,18 @@ func (h *CloudBaseAdminHandler) Update(c *gin.Context) {
 	if strings.TrimSpace(req.Cookie) != "" {
 		acc.Cookie = strings.TrimSpace(req.Cookie)
 	}
-	// 自定义请求头传空字符串表示恢复默认
+	// 自定义请求头：传 "{}" 或空对象表示恢复默认；不传这个字段表示不改动
 	if req.CustomHeaders != "" {
-		if strings.TrimSpace(req.CustomHeaders) == "" {
+		trimmed := strings.TrimSpace(req.CustomHeaders)
+		if trimmed == "" || trimmed == "{}" {
 			acc.CustomHeaders = ""
 		} else {
 			var probe map[string]string
-			if err := json.Unmarshal([]byte(req.CustomHeaders), &probe); err != nil {
+			if err := json.Unmarshal([]byte(trimmed), &probe); err != nil {
 				c.JSON(http.StatusBadRequest, gin.H{"error": "自定义请求头必须是合法 JSON 对象"})
 				return
 			}
-			acc.CustomHeaders = strings.TrimSpace(req.CustomHeaders)
+			acc.CustomHeaders = trimmed
 		}
 	}
 	if req.IsActive != nil {

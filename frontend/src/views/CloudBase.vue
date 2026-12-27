@@ -322,6 +322,15 @@ const headersToObject = (list) => {
   return out
 }
 
+// 是否已经和默认伪装头一模一样（一样就存空，后端会直接用默认值）
+const isSameAsDefault = (obj) => {
+  const def = defaultHeaders.value || {}
+  const keys = Object.keys(obj)
+  const defKeys = Object.keys(def)
+  if (keys.length !== defKeys.length) return false
+  return keys.every((k) => def[k] === obj[k])
+}
+
 const addHeader = () => headerList.value.push({ key: '', value: '' })
 const removeHeader = (idx) => headerList.value.splice(idx, 1)
 const resetHeadersToDefault = () => {
@@ -366,7 +375,8 @@ const submitForm = async () => {
       remark: form.remark,
       env_id: form.env_id,
       base_url: form.base_url,
-      custom_headers: JSON.stringify(headers),
+      // 和默认一样就存 "{}"，后端会直接用默认伪装头
+      custom_headers: isSameAsDefault(headers) ? '{}' : JSON.stringify(headers),
       is_active: form.is_active
     }
     if (form.cookie.trim()) payload.cookie = form.cookie.trim()
