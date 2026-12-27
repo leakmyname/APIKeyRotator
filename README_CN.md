@@ -13,6 +13,28 @@
 - 📊 **管理界面**: 基于Vue3的现代化Web管理界面，支持中英双语
 - 🔒 **安全认证**: JWT令牌认证和代理密钥验证
 - 🏗️ **灵活架构**: 支持SQLite/MySQL数据库和内存/Redis缓存
+- ☁️ **CloudBase 多账号池**: 每个环境一份控制台 cookie，token 自动续期，429 自动换号，支持流式转发
+
+## ☁️ CloudBase 多账号轮询
+
+除了原有的 API Key 代理，还内置了一套专门给腾讯云开发（CloudBase）模型用的账号池：
+
+- 页面添加多个账号（备注 + 环境 ID + 控制台 cookie），每个账号单独启用/停用
+- token 快过期时自动用 refresh_token 续期，续不动就用 cookie 重新登录
+- 调用时轮询账号，一个被限流（429）自动换下一个，被限流的账号进入冷却
+- 支持流式（SSE）转发，请求头可自定义伪装（默认已填好官方 SDK 那一套）
+- 页面上每个账号都能点「测试」（真调一次模型）和「刷 token」，有结果反馈
+
+调用地址 `http://<host>/cb/v1`，和 OpenAI 兼容：
+
+```bash
+curl http://127.0.0.1:8000/cb/v1/chat/completions \
+  -H "Authorization: Bearer $GLOBAL_PROXY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"hy4-flash","messages":[{"role":"user","content":"你好"}],"stream":true}'
+```
+
+详细说明（cookie 怎么拿、换号规则、已知的坑）见 [CLOUDBASE.md](CLOUDBASE.md)。
 
 ## 🚀 接口抽象架构 + 优化构建
 

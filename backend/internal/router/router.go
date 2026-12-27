@@ -5,9 +5,10 @@ import (
 
 	"api-key-rotator/backend/internal/config"
 	"api-key-rotator/backend/internal/handlers"
-	"api-key-rotator/backend/internal/middleware"
-	"api-key-rotator/backend/internal/infrastructure/database"
 	"api-key-rotator/backend/internal/infrastructure/cache"
+	"api-key-rotator/backend/internal/infrastructure/database"
+	"api-key-rotator/backend/internal/middleware"
+	"api-key-rotator/backend/internal/services"
 
 	"github.com/gin-gonic/gin"
 )
@@ -51,8 +52,9 @@ func Setup(cfg *config.Config, dbRepo database.Repository, cacheInterface cache.
 		path := c.Request.URL.Path
 		// 检查是否是API请求
 		if len(path) >= 6 && path[:6] == "/admin" ||
-		   len(path) >= 7 && path[:7] == "/proxy" ||
-		   len(path) >= 5 && path[:5] == "/llm" {
+			len(path) >= 7 && path[:7] == "/proxy" ||
+			len(path) >= 5 && path[:5] == "/llm" ||
+			len(path) >= 4 && path[:4] == "/cb/" {
 			// API路径返回404
 			fmt.Printf("404 Not Found: %s %s\n", c.Request.Method, c.Request.URL.Path)
 			c.JSON(404, gin.H{"error": "Route not found"})
@@ -67,7 +69,12 @@ func Setup(cfg *config.Config, dbRepo database.Repository, cacheInterface cache.
 	proxyHandler := handlers.NewProxyHandler(cfg, dbRepo.GetDB(), cacheInterface)
 	llmProxyHandler := handlers.NewLLMProxyHandler(cfg, dbRepo.GetDB(), cacheInterface)
 
-	
+	// CloudBase 账号池：多个环境 + 控制台 cookie，自动换号
+	cbAuth := services.NewCloudBaseAuth(dbRepo.GetDB())
+	cbPool := services.NewCloudBasePool(dbRepo.GetDB(), cbAuth)
+	cbAdmin := handlers.NewCloudBaseAdminHandler(dbRepo.GetDB(), cbAuth, cbPool)
+	cbProxy := handlers.NewCloudBaseProxyHandler(cfg, dbRepo.GetDB(), cbAuth, cbPool)
+
 	// 管理API路由组 - 后台管理接口
 	adminAPI := r.Group("/admin")
 	{
@@ -96,6 +103,15 @@ func Setup(cfg *config.Config, dbRepo database.Repository, cacheInterface cache.
 		adminAPI.DELETE("/proxy-configs/:id/keys", managementHandler.ClearAllAPIKeys)
 		adminAPI.PATCH("/keys/:keyID", managementHandler.UpdateAPIKeyStatus)
 		adminAPI.DELETE("/keys/:keyID", managementHandler.DeleteAPIKey)
+
+		// CloudBase 账号管理
+		adminAPI.GET("/cloudbase/default-headers", cbAdmin.DefaultHeaders)
+		adminAPI.GET("/cloudbase/accounts", cbAdmin.List)
+		adminAPI.POST("/cloudbase/accounts", cbAdmin.Create)
+		adminAPI.PUT("/cloudbase/accounts/:id", cbAdmin.Update)
+		adminAPI.DELETE("/cloudbase/accounts/:id", cbAdmin.Delete)
+		adminAPI.POST("/cloudbase/accounts/:id/refresh", cbAdmin.Refresh)
+		adminAPI.POST("/cloudbase/accounts/:id/test", cbAdmin.Test)
 	}
 
 	// 通用代理路由组 - 公开API接口
@@ -105,6 +121,10 @@ func Setup(cfg *config.Config, dbRepo database.Repository, cacheInterface cache.
 	// LLM代理路由组 - 公开API接口
 	llmGroup := r.Group("/llm")
 	llmGroup.Any("/:slug/*action", llmProxyHandler.HandleLLMProxy)
+
+	// CloudBase 账号池代理路由 - 公开API接口
+	cbGroup := r.Group("/cb")
+	cbGroup.Any("/*action", cbProxy.HandleProxy)
 
 	return r
 }

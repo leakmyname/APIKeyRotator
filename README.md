@@ -13,6 +13,28 @@ A lightweight API key management and rotation service designed to provide a simp
 - 📊 **Management Interface**: Modern Vue3-based web management interface with bilingual support (English/Chinese)
 - 🔒 **Secure Authentication**: JWT token authentication and proxy key verification
 - 🏗️ **Flexible Architecture**: Supports SQLite/MySQL databases and memory/Redis caching
+- ☁️ **CloudBase multi-account pool**: one console cookie per environment, automatic token refresh, 429 failover, streaming passthrough
+
+## ☁️ CloudBase Multi-Account Rotation
+
+Alongside the original API-key proxying, there is a dedicated account pool for Tencent CloudBase models:
+
+- Add multiple accounts in the UI (remark + environment ID + console cookie); enable/disable each one
+- Tokens refresh automatically via refresh_token, falling back to a cookie re-login
+- Requests rotate across accounts; a 429 on one account fails over to the next and cools down
+- Streaming (SSE) passthrough, with customizable spoofed request headers (official SDK headers pre-filled)
+- Each account row has **Test** (a real model call) and **Refresh token** buttons with visible results
+
+Endpoint `http://<host>/cb/v1`, OpenAI compatible:
+
+```bash
+curl http://127.0.0.1:8000/cb/v1/chat/completions \
+  -H "Authorization: Bearer $GLOBAL_PROXY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"hy4-flash","messages":[{"role":"user","content":"hi"}],"stream":true}'
+```
+
+Details (cookie capture, failover rules, gotchas) are in [CLOUDBASE.md](CLOUDBASE.md).
 
 ## 🚀 Interface Abstraction Architecture + Optimized Builds
 

@@ -188,3 +188,9 @@ database.db
 .Trashes
 ehthumbs.db
 Thumbs.db
+# 本地运行时产物
+/data/
+/static/
+/server
+/mock429.js
+/run_server.sh

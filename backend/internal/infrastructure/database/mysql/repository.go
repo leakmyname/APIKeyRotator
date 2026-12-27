@@ -124,6 +124,7 @@ func (r *Repository) Migrate() error {
 	return r.db.AutoMigrate(
 		&models.ProxyConfig{},
 		&models.APIKey{},
+		&models.CloudBaseAccount{},
 	)
 }
 
@@ -133,6 +134,7 @@ func (r *Repository) Reset() error {
 	tables := []interface{}{
 		&models.APIKey{},
 		&models.ProxyConfig{},
+		&models.CloudBaseAccount{},
 	}
 
 	for _, table := range tables {

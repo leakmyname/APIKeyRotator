@@ -16,6 +16,12 @@ const routes = [
         name: 'Dashboard',
         component: () => import('../views/Dashboard.vue'),
         meta: { requiresAuth: true }
+      },
+      {
+        path: 'cloudbase',
+        name: 'CloudBase',
+        component: () => import('../views/CloudBase.vue'),
+        meta: { requiresAuth: true }
       }
     ]
   }
