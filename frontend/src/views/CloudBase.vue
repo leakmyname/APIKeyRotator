@@ -137,7 +137,7 @@
         </el-form-item>
 
         <el-form-item :label="$t('cloudbase.form.envId')" prop="env_id">
-          <el-input v-model="form.env_id" placeholder="例如 miniappai-d2g5772h7f11b907a" />
+          <el-input v-model="form.env_id" placeholder="例如 your-env-id" />
           <div class="hint">{{ $t('cloudbase.form.envIdHint') }}</div>
         </el-form-item>
 
